@@ -204,6 +204,10 @@ Alquimia_PK::parseParameterList()
       secondary_activity_coef_key_ = Keys::readKey(
         *plist_, domain_, "secondary activity coefficient", "secondary_activity_coefficient");
       aux_out_names_[name] = secondary_activity_coef_key_;
+    } else if (name == "total_sorbed_surface_complex") {
+      total_sorbed_surface_complex_key_ = Keys::readKey(
+        *plist_, domain_, "total sorbed surface complex", "total_sorbed_surface_complex");
+      aux_out_names_[name] = total_sorbed_surface_complex_key_;
       // } else if (name == "gas_partial_pressure") {
       //   gas_partial_pressure_key_ = Keys::readKey(*plist_, domain_, "gas partial pressure", "gas_partial_pressure");
       //   aux_out_names_[name] = gas_partial_pressure_key_;
@@ -651,6 +655,10 @@ Alquimia_PK::updateSubstate(const Tag& water_tag)
     substate_.secondary_activity_coefficient =
       &*S_->GetW<CompositeVector>(secondary_activity_coef_key_, tag_next_, passwd_)
           .ViewComponent("cell", false);
+  if (!total_sorbed_surface_complex_key_.empty())
+    substate_.total_sorbed_surface_complex =
+      &*S_->GetW<CompositeVector>(total_sorbed_surface_complex_key_, tag_next_, passwd_)
+          .ViewComponent("cell", false);
   // if (!gas_partial_pressure_key_.empty())
   //   substate_.gas_partial_pressure = &*S_->GetW<CompositeVector>(gas_partial_pressure_key_, tag_next_, passwd_).ViewComponent("cell", false);
 }
@@ -937,6 +945,11 @@ Alquimia_PK::copyFromAlquimia_(int cell)
     for (unsigned i = 0; i != substate_.secondary_activity_coefficient->NumVectors(); ++i)
       (*substate_.secondary_activity_coefficient)[i][cell] =
         beaker_.aux_output.secondary_activity_coeff.data[i];
+
+  if (substate_.total_sorbed_surface_complex)
+    for (unsigned i = 0; i != substate_.total_sorbed_surface_complex->NumVectors(); ++i)
+      (*substate_.total_sorbed_surface_complex)[i][cell] =
+        Impl::getTotalSorbedSurfaceComplex(beaker_.aux_output, i);
 
   // need num gas, which isn't yet used... --ETC
   // if (substate_.gas_partial_pressure)

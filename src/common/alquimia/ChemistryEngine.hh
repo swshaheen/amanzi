@@ -21,6 +21,8 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <type_traits>
+#include <utility>
 
 #include "alquimia/alquimia_memory.h"
 #include "alquimia/alquimia_util.h"
@@ -30,6 +32,61 @@
 
 namespace Amanzi {
 namespace AmanziChemistry {
+
+namespace Impl {
+
+//
+// Compile-time detection of AlquimiaAuxiliaryOutputData::total_sorbed_surface_complex.
+//
+// That member postdates the Alquimia v1.3.0 release, so Amanzi must stay
+// buildable against older Alquimia TPLs (including the v1.2.0 currently
+// pinned in TPLVersions.cmake).  When the member is absent the
+// "total_sorbed_surface_complex" diagnostic is simply not offered:
+// ChemistryEngine does not advertise it, no state field is created, and
+// nothing is written -- so an older TPL yields a missing field rather than a
+// field full of zeros.
+//
+// Detection is done here rather than with an Alquimia version macro because
+// ALQUIMIA_MAJOR/MINOR/PATCH_VERSION in alquimia/alquimia.h are hard-coded to
+// 1.0.0 upstream and so cannot discriminate releases.
+//
+// Define AMANZI_DISABLE_TOTAL_SORBED_SURFACE_COMPLEX to suppress the
+// diagnostic even when Alquimia does provide it.
+//
+template<typename T, typename = void>
+struct HasTotalSorbedSurfaceComplex : std::false_type {};
+
+template<typename T>
+struct HasTotalSorbedSurfaceComplex<
+  T,
+  decltype(void(std::declval<const T&>().total_sorbed_surface_complex))> : std::true_type {};
+
+constexpr bool have_total_sorbed_surface_complex =
+#ifdef AMANZI_DISABLE_TOTAL_SORBED_SURFACE_COMPLEX
+  false;
+#else
+  HasTotalSorbedSurfaceComplex<AlquimiaAuxiliaryOutputData>::value;
+#endif
+
+//
+// Returns aux_output.total_sorbed_surface_complex.data[i] when Alquimia
+// provides that member, and 0 otherwise.  This has to be a template: in a
+// non-template function the discarded branch of an "if constexpr" is still
+// required to be well formed, so the member access would not compile against
+// an Alquimia that lacks the field.
+//
+template<typename AuxOut>
+inline double
+getTotalSorbedSurfaceComplex(const AuxOut& aux_output, unsigned i)
+{
+  if constexpr (HasTotalSorbedSurfaceComplex<AuxOut>::value) {
+    return aux_output.total_sorbed_surface_complex.data[i];
+  } else {
+    return 0.0;
+  }
+}
+
+} // namespace Impl
 
 
 struct GeochemicalConditionData {

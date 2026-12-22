@@ -321,6 +321,21 @@ ChemistryEngine::GetAuxiliaryOutputNames(
     aux_names.emplace_back("secondary_activity_coeff");
     subfield_names.emplace_back(std::move(secondary_names));
   }
+
+  // Sorbed concentration on surface complexation sites -- one per primary
+  // species, only when the engine has surface sites and the Alquimia build
+  // provides the field (see Impl::have_total_sorbed_surface_complex).
+  if constexpr (Impl::have_total_sorbed_surface_complex) {
+    N = metadata->primary_names.size;
+    if (this->NumSurfaceSites() > 0 && this->NumSorbedSpecies() == N && N > 0) {
+      std::vector<std::string> primary_names;
+      for (int i = 0; i < N; ++i) {
+        primary_names.emplace_back(metadata->primary_names.data[i]);
+      }
+      aux_names.emplace_back("total_sorbed_surface_complex");
+      subfield_names.emplace_back(std::move(primary_names));
+    }
+  }
 }
 
 int

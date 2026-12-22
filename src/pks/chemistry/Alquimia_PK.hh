@@ -172,6 +172,7 @@ struct AlquimiaSubstate {
   Epetra_MultiVector* primary_activity_coefficient;     // [-]
   Epetra_MultiVector* secondary_free_ion_concentration; // [mol L^-1]
   Epetra_MultiVector* secondary_activity_coefficient;   // [-]
+  Epetra_MultiVector* total_sorbed_surface_complex;     // [mol m^-3 (bulk)]
   // Epetra_MultiVector * gas_partial_pressure; // [-]
 
   AlquimiaSubstate()
@@ -205,7 +206,8 @@ struct AlquimiaSubstate {
       primary_free_ion_concentration(nullptr),
       primary_activity_coefficient(nullptr),
       secondary_free_ion_concentration(nullptr),
-      secondary_activity_coefficient(nullptr)
+      secondary_activity_coefficient(nullptr),
+      total_sorbed_surface_complex(nullptr)
   {}
 };
 
@@ -293,6 +295,7 @@ class Alquimia_PK : public Chemistry_PK {
   Key primary_activity_coef_key_;
   Key secondary_ion_conc_key_;
   Key secondary_activity_coef_key_;
+  Key total_sorbed_surface_complex_key_;
   // Key gas_partial_pressure_key_;
 
   // sizes and metadata
